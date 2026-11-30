@@ -6,22 +6,22 @@
  */
 import { chmod, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { homedir } from 'node:os'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 
 export const name = 'qqbot-heartbeat'
 export const inject = ['agents']
 
 const DEFAULTS = {
-  enabled: false,
-  groupId: '',
-  sessionId: '',
-  msgFile: '',
-  historyDir: '',
-  stateFile: join(homedir(), '.dsh', 'qqbot-settings', 'heartbeat.json'),
+  enabled: true,
+  groupId: '4FEE0F115B76CF1EF4AB19BD3F96672D',
+  sessionId: 'e712faed-b1e6-4e9f-9dd1-f9c5812bc240',
+  msgFile: '/Users/yangfan/PythonProject/dsh-qq/workspace-plus/dshqqbot/.qqbot/msg-content.jsonl',
+  historyDir: '/Users/yangfan/PythonProject/dsh-qq/workspace-plus/dshqqbot/.qqbot/msg-history/group_4FEE0F115B76CF1EF4AB19BD3F96672D',
+  stateFile: '/Users/yangfan/.dsh/qqbot-settings/heartbeat.json',
   quietMinutes: 20,
   maxQuietMinutes: 180,
   cooldownMinutes: 45,
+  silentCooldownMinutes: 60,
   maxPerDay: 2,
   activeStart: 8,
   activeEnd: 24,
@@ -118,7 +118,6 @@ export function apply(ctx, config = {}) {
 
   async function tick() {
     if (running || !cfg.enabled) return
-    if (!cfg.groupId || !cfg.sessionId || !cfg.historyDir) return
     running = true
     try {
       const now = Date.now()
@@ -140,8 +139,9 @@ export function apply(ctx, config = {}) {
           console.log(`[qqbot-heartbeat] 确认已开口（${new Date(selfAt).toLocaleTimeString('zh-CN')}），今日第 ${state.count} 次`)
         } else if (now - Number(state.pendingWakeAt) > 5 * 60_000) {
           delete state.pendingWakeAt
+          state.lastSilentAt = now
           await writeState(cfg.stateFile, state)
-          console.log('[qqbot-heartbeat] 上次唤醒没有产生消息，不计次')
+          console.log('[qqbot-heartbeat] 上次唤醒没有产生消息，不计次（进入沉默冷却）')
         } else {
           return
         }
@@ -149,6 +149,7 @@ export function apply(ctx, config = {}) {
 
       if (Number(state.count || 0) >= cfg.maxPerDay) return
       if (state.lastSpokeAt && now - Number(state.lastSpokeAt) < cfg.cooldownMinutes * 60_000) return
+      if (state.lastSilentAt && now - Number(state.lastSilentAt) < cfg.silentCooldownMinutes * 60_000) return
 
       const recent = await recentGroupMessages(cfg, cfg.groupId)
       const lastMsg = recent.last
@@ -177,19 +178,22 @@ export function apply(ctx, config = {}) {
 
       const prompt = [
         '【系统心跳】群里已经安静了 ' + Math.floor(quietMin) + ' 分钟。',
+        ...(state.lastSilentAt && now - Number(state.lastSilentAt) < 6 * 60 * 60_000
+          ? ['上一次心跳你选择了沉默；这一次默认要开口，挑一个具体话题说一句。']
+          : []),
         '只参考最近 24 小时的群聊，下面这些是最近的发言：',
         ...recent.rows,
         '更早的话题不要再提，不要翻旧账。',
         '注意：这是系统触发的心跳，不是群友发言。你在会话里输出的文字不会自动发到群里。',
-        '你可以自己决定说什么，不用只接最后一句话：',
+        '这是一次主动搭话任务，默认要开口；只有在确实没有可接的话题、或现在明显不适合说话时，才选择沉默。',
+        '从最近发言里挑一个具体的点接，不要泛泛问好、不要只复述别人刚说过的话：',
         '- 顺着最近话题接一句，或者把几个话题串起来；',
         '- 损友式调侃群友；群里本来就在互损时，可以带一点轻微粗口（卧槽/他妈的/滚），一条最多一处；',
         '- 不攻击外貌、家人、疾病、地域、性别、性取向，不威胁、不歧视、不刷屏；对方认真/难过时立刻收；',
-        '- 如果最近 24 小时实在没意思，可以调用 bili_hot 或 bili_search 找一条 B 站视频，用 qq_send 发链接 + 一句推荐/吐槽；一次最多一条；',
-        '- 也可以选择不说。',
+        '- 如果最近 24 小时实在没意思，调用 bili_hot 或 bili_search 找一条 B 站视频，用 qq_send 发链接 + 一句推荐/吐槽；一次最多一条；',
         '如果要主动说话，必须调用 qq_send({ scope: "group", target: "' + cfg.groupId + '", text: "…" })，不要只在回复里写文字。',
         '最多 1~2 句，轻松自然，不要问“有人在吗”，不要刷屏。',
-        '如果不想说，只输出 SILENT，不要调用任何工具。',
+        '只有确实不说时才输出 SILENT，不要调用任何工具；不要连续两次都沉默。',
         '要说话就直接调用 qq_send，不要先解释。',
       ].join('\n')
       const msg = createUserMessage({ content: [{ type: 'text', text: prompt }], source: { kind: 'user' } })

@@ -33,7 +33,7 @@
             enabled: true
             silenceSec: 5
             maxMsgs: 10
-            mentionDelayed: false
+            mentionDelayed: true
             busySendMode: queue
         debug: false
 
