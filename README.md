@@ -13,7 +13,7 @@
 本机另外还有 9 个自写插件（热榜 / 论文 / QQ 音乐 / token 用量 / 视频生成 / 群聊心跳等），
 它们不发布到 npm，只放在 profile 的 `plugins/` 目录；清单见 [STATUS.md](./STATUS.md)。
 
-> 当前版本：`0.1.2`（仓库）。npm 上最新已发布为 `0.1.1`，`0.1.2` 尚未发布成功（本机 npm 登录态失效）。
+> 当前版本：`0.1.3`。默认拒绝所有 QQ 会话，安装后必须显式配置允许名单（见“安全默认”）。
 >
 > 本机实际部署状态（桌面版托管、插件清单、已知问题）见 [STATUS.md](./STATUS.md)。
 
@@ -87,6 +87,36 @@ dsh plugin --profile <你的profile> add ./yangfan1998-dsh-qqbot-plus-0.1.0.tgz
 改为：安装本包后，把 [`cordis.tools-only.yml`](./cordis.tools-only.yml) 里的 `- insert:` 段复制到你 profile 自己的 `cordis.patch.yml`。
 
 ---
+
+## 安全默认：默认拒绝
+
+从 `0.1.3` 起，`im-qqbot` 的默认访问控制是**默认拒绝**：
+
+```yaml
+access:
+  c2cMode: allowlist
+  c2cAllow: []
+  groupMode: allowlist
+  groupAllow: []
+```
+
+这意味着装完后，**任何人都不能直接驱动 Agent**，直到你在 profile 的 `cordis.patch.yml` 里显式放行：
+
+```yaml
+- id: im-qqbot
+  config:
+    access:
+      c2cMode: allowlist
+      c2cAllow:
+        - <允许私聊的用户 openid>
+      groupMode: allowlist
+      groupAllow:
+        - <允许的群 openid>
+```
+
+也可以用 `groupMode: disabled` / `c2cMode: disabled` 完全关闭某一侧。
+
+> 升级提示：从 `0.1.2` 及更早版本升级时，你原有的 `access` 配置会覆盖默认值，不会被自动清空。
 
 ## 配置凭据
 

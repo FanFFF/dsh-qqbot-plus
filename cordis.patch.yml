@@ -19,9 +19,11 @@
         processingTimeoutMs: 120000
         historyLimit: 10
         access:
-          c2cMode: open
+          # 默认拒绝：未显式加入白名单的私聊/群消息不会驱动 Agent。
+          # 配置：c2cAllow: [用户openid]；groupAllow: [群openid]
+          c2cMode: allowlist
           c2cAllow: []
-          groupMode: open
+          groupMode: allowlist
           groupAllow: []
         behavior:
           freeIntervalSec: 120
