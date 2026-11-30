@@ -22,6 +22,7 @@ const DEFAULTS = {
   maxQuietMinutes: 180,
   cooldownMinutes: 45,
   silentCooldownMinutes: 60,
+  requireHumanReply: true,
   maxPerDay: 2,
   activeStart: 8,
   activeEnd: 24,
@@ -153,6 +154,8 @@ export function apply(ctx, config = {}) {
 
       const recent = await recentGroupMessages(cfg, cfg.groupId)
       const lastMsg = recent.last
+      // 上次主动开口之后如果一直没人接话，就不要再自言自语。
+      if (cfg.requireHumanReply && state.lastSpokeAt && lastMsg <= Number(state.lastSpokeAt)) return
       const quietMin = lastMsg ? (now - lastMsg) / 60_000 : 9999
       if (quietMin < cfg.quietMinutes) return
       if (quietMin > cfg.maxQuietMinutes) return
