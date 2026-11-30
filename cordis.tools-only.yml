@@ -20,3 +20,23 @@
           danmakuLimit: 25
           commentLimit: 10
           replyLimit: 5
+        token: {}
+        paper:
+          pythonBin: python3
+        qqmusic: {}
+        rebang: {}
+        video:
+          provider: zhipu
+          model: aliyun/deepseek-v4.1-flash-1017
+          maxTokens: 16000
+          timeoutMs: 240000
+          visionProvider: zhipu
+          visionModel: aliyun/qwen3-vl-plus
+          styleRoot: ''
+          bgmRoot: ''
+        heartbeat:
+          enabled: false
+          groupId: ''
+          sessionId: ''
+          historyDir: ''
+          msgFile: ''

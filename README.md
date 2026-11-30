@@ -6,14 +6,18 @@
 
 - `qqbot_describe_image` — 图片理解 / OCR
 - `tts_speak` — Edge TTS 语音（mp3）
-- `bili_read` / `bili_search` / `bili_hot` / `bili_frames` — B 站视频、弹幕、评论、缩略图理解
+- `bili_read` / `bili_search` / `bili_up_videos` / `bili_hot` / `bili_frames` — B 站视频、弹幕、评论、缩略图理解
+- `rebang_hot` — 微博 / 知乎 / 抖音 / 百度 / 头条 / 36氪 / 澎湃等全网热榜
+- `paper_search` / `paper_read` — OpenAlex / arXiv 论文检索与开放获取 PDF 摘录
+- `qqmusic_read` — QQ 音乐分享卡片解析
+- `token_usage` — 会话 token / 上下文统计
+- `video_styles` / `bgm_list` / `video_plan` / `video_preview` / `make_video` / `video_agent` — Canvas 代码动画 → MP4
+- `qqbot-heartbeat` — 群聊空闲时主动开口（默认关闭，需配置群和会话）
+- 可安装到 `{dataRoot}/.qqbot-extensions` 的扩展工具：`qq_send`、森空岛绑定/签到、跨会话投递、B 站分享、投票等
 
 它是 **bundle**，不是 QQ 网关的 fork。网关仍然是 `@zaofan/dsh-qqbot`，可以独立升级。
 
-本机另外还有 9 个自写插件（热榜 / 论文 / QQ 音乐 / token 用量 / 视频生成 / 群聊心跳等），
-它们不发布到 npm，只放在 profile 的 `plugins/` 目录；清单见 [STATUS.md](./STATUS.md)。
-
-> 当前版本：`0.1.3`。默认拒绝所有 QQ 会话，安装后必须显式配置允许名单（见“安全默认”）。
+> 当前版本：`0.2.0`。默认拒绝所有 QQ 会话，安装后必须显式配置允许名单（见“安全默认”）。
 >
 > 本机实际部署状态（桌面版托管、插件清单、已知问题）见 [STATUS.md](./STATUS.md)。
 
@@ -29,6 +33,9 @@
 | 识图模型 | 支持图片输入的 LLM 路由（默认 `zhipu/aliyun/qwen3-vl-plus`） |
 | TTS（可选） | `edge-tts` 可执行文件在 `PATH`，或配置 `tts.bin` |
 | B 站（可选） | 公开数据不需要 Key；`BILIBILI_SESSDATA` 可解锁字幕 |
+| 论文 PDF（可选） | `python3` + `pymupdf` |
+| 视频（可选） | Chrome/Chromium + `ffmpeg`；`puppeteer-core` 与 `@ffmpeg-installer/ffmpeg` 为可选依赖 |
+| 森空岛（可选） | `skland-kit`（已列为依赖） |
 
 ---
 
@@ -212,6 +219,81 @@ B 站会限流匿名请求；工具内部做了节流，并缓存匿名 `buvid3`
 | `bili_search` | 按标题/关键词搜 B 站，返回 BV 和匹配度 |
 | `bili_hot` | B 站热门榜 |
 | `bili_frames` | 视频缩略图拼图 → 视觉模型概述；分辨率低，不要当事实 |
+
+---
+
+## 扩展工具（森空岛 / qq_send / 跨会话）
+
+这些工具属于 QQ 插件的 `{dataRoot}/.qqbot-extensions`，不是 DSH host 插件。安装包自带安装器：
+
+```bash
+npx @yangfan1998/dsh-qqbot-plus-ext --data-root /path/to/qqbot/data-root
+```
+
+`data-root` 就是 `im-qqbot.cwd` 下 QQ 插件使用的那一层（通常包含 `.qqbot/` 和 `表情包/`）。安装后发 `/tools-reload` 或重启宿主。
+
+安装内容：
+
+```text
+tools/qq_send.mjs          主动发群/私聊
+tools/skland_bind.mjs      森空岛绑定（多账号）
+tools/skland_checkin.mjs   森空岛每日签到（方舟 + 终末地）
+tools/session_*.mjs        跨会话投递/查询
+tools/bili_share.mjs       B 站分享卡片
+tools/bing_search.mjs      必应搜索
+tools/vote.mjs             群投票
+tools/sticker_auto.mjs     表情包自动补发
+```
+
+### 森空岛签到
+
+1. 登录 <https://www.skland.com/>，打开 <https://web-api.skland.com/account/info/hg>；
+2. 把返回 JSON 的 `data.content` 存成文件；
+3. 在 QQ 里调用：
+
+```text
+skland_bind(name="你的名字", file="/绝对路径/content.txt")
+skland_checkin(dry_run=true)   # 先查状态
+skland_checkin()               # 真正签到，结果发当前群
+```
+
+凭证写到 `~/.dsh/qqbot-settings/skland.json`（0600），可用 `QQBOT_SETTINGS_DIR` 改目录。
+
+### 群聊心跳
+
+默认关闭。要开启，在 `cordis.patch.yml` 的 `qqbot-plus.config.heartbeat` 里填：
+
+```yaml
+heartbeat:
+  enabled: true
+  groupId: <群 openid>
+  sessionId: <该群对应的 DSH 会话 id>
+  historyDir: <dataRoot>/.qqbot/msg-history/group_<群 openid>
+  msgFile: <dataRoot>/.qqbot/msg-content.jsonl
+  quietMinutes: 20
+  maxQuietMinutes: 180
+  cooldownMinutes: 45
+  maxPerDay: 2
+  activeStart: 8
+  activeEnd: 24
+  chance: 0.35
+```
+
+只有真的在群里发出消息才会计入每日额度。
+
+### 视频
+
+`make_video` 需要：
+
+```text
+node >= 22
+Chrome/Chromium（CHROME_PATH 可指定）
+ffmpeg（FFMPEG_BIN 可指定）
+python3 + numpy + pillow（音床与 QC）
+可选：puppeteer-core、@ffmpeg-installer/ffmpeg
+```
+
+风格包和 BGM 不随包分发，用 `video.styleRoot` / `video.bgmRoot` 指向你自己的目录；不配也能用内置兜底模板。
 
 ---
 
