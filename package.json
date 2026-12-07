@@ -1,7 +1,7 @@
 {
   "name": "@yangfan1998/dsh-qqbot-plus",
   "version": "0.2.0",
-  "description": "One-install DeepSeek Harness QQ bot bundle: gateway, vision/OCR, TTS, Bilibili, hot lists, papers, QQ Music, token usage, video generation, heartbeat and Skland check-in extensions.",
+  "description": "One-install DeepSeek Harness QQ bot bundle: mounts the @zaofan/dsh-qqbot gateway (vision/OCR, TTS, sticker library, moderation) and adds Bing search, hot lists, papers, Bilibili, QQ Music, token usage, a Canvas video pipeline, proactive heartbeat, Skland check-in, cross-session send and voting tools.",
   "type": "module",
   "main": "index.js",
   "exports": {

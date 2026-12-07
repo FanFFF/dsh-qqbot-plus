@@ -1,19 +1,39 @@
 # @yangfan1998/dsh-qqbot-plus
 
-**DeepSeek Harness 的 QQ 机器人整合包：装一次，带网关、识图、语音和 B 站工具。**
+**DeepSeek Harness 的 QQ 机器人整合包：装一次，带网关、识图、语音、B 站、搜索、热榜、论文、视频和签到。**
 
-`@yangfan1998/dsh-qqbot-plus` 会挂载 [`@zaofan/dsh-qqbot`](https://www.npmjs.com/package/@zaofan/dsh-qqbot) 网关，并额外提供：
+`@yangfan1998/dsh-qqbot-plus` 会挂载 [`@zaofan/dsh-qqbot`](https://www.npmjs.com/package/@zaofan/dsh-qqbot) 网关（群聊 / 私聊对话、识图 OCR、TTS 语音、表情包库、入群审批与禁言、定时唤醒、多账号实例），并在此基础上额外提供：
 
-- `qqbot_describe_image` — 图片理解 / OCR
-- `tts_speak` — Edge TTS 语音（mp3）
-- `bili_read` / `bili_search` / `bili_up_videos` / `bili_hot` / `bili_frames` — B 站视频、弹幕、评论、缩略图理解
-- `rebang_hot` — 微博 / 知乎 / 抖音 / 百度 / 头条 / 36氪 / 澎湃等全网热榜
-- `paper_search` / `paper_read` — OpenAlex / arXiv 论文检索与开放获取 PDF 摘录
-- `qqmusic_read` — QQ 音乐分享卡片解析
-- `token_usage` — 会话 token / 上下文统计
-- `video_styles` / `bgm_list` / `video_plan` / `video_preview` / `make_video` / `video_agent` — Canvas 代码动画 → MP4
-- `qqbot-heartbeat` — 群聊空闲时主动开口（默认关闭，需配置群和会话）
-- 可安装到 `{dataRoot}/.qqbot-extensions` 的扩展工具：`qq_send`、森空岛绑定/签到、跨会话投递、B 站分享、投票等
+**检索与阅读**
+
+- `bing_search` — Bing 网页搜索，返回标题 / 链接 / 摘要，支持限定站点与市场
+- `rebang_hot` — 微博 / 知乎 / 抖音 / B 站 / 百度 / 头条 / 腾讯新闻 / 豆瓣 / IT之家 / 36氪 / 少数派 / 澎湃 热榜
+- `paper_search` / `paper_read` — OpenAlex / arXiv 论文检索，开放获取 PDF 自动下载并摘录正文
+- `bili_read` / `bili_search` / `bili_up_videos` / `bili_hot` / `bili_frames` — B 站视频信息、弹幕、评论、字幕、UP 主更新、快照九宫格理解
+- `qqmusic_read` — QQ 音乐分享卡片解析（曲名 / 歌手 / 专辑 / 发行日 / 歌词）
+- `qqbot_describe_image` — 图片理解与 OCR（网关自带）
+
+**表达**
+
+- `tts_speak` — Edge TTS / Kokoro 语音（mp3），配合 `send_media` 发语音条
+- 表情包库（`list_stickers` / `sticker_tag` / `sticker_stats` / `sticker_untagged`，网关自带）+ 本包可开关的自动配图扩展
+
+**创作**
+
+- `video_styles` / `bgm_list` / `video_plan` / `video_preview` / `make_video` / `video_agent` — Canvas 代码动画 → MP4；`video_agent` 一条指令走完规划分镜、出 9 帧预览、自审修复、最终渲染
+
+**运维与协作**
+
+- `token_usage` — 当前会话 token / 上下文压力
+- `qqbot-heartbeat` — 群聊安静时自己找话头（默认关闭，需配置群、会话、时段与每日上限）
+- `skland_bind` / `skland_checkin` — 森空岛多账号每日签到（明日方舟 / 终末地）
+- `session_send` / `sessions_list` / `session_create` / `session_children` / `session_watch` — 跨会话投递、子会话创建与回合回灌
+- `bili_share` — 从 QQ 的 B 站分享卡片里提取链接
+- `vote` — 群投票（多选、中途加选项、定时结束）
+- `sticker_auto` — 自动配图总开关与生效范围
+- `qq_send` — 主动向其他群 / 私聊推送（当前群回复不需要它，宿主会自动发）
+
+以上扩展工具在安装时被复制到 `{dataRoot}/.qqbot-extensions`，可单独改、单独停用。
 
 它是 **bundle**，不是 QQ 网关的 fork。网关仍然是 `@zaofan/dsh-qqbot`，可以独立升级。
 
