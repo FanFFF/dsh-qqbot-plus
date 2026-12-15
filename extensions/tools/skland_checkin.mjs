@@ -239,7 +239,7 @@ async function checkIn({ dryRun = false } = {}) {
 
 export default {
   name: 'skland_checkin',
-  description: '森空岛每日签到：支持多账号，循环签到明日方舟（gameId=1）和明日方舟：终末地（gameId=3），会先查今日状态，未签才签。调用前需要先用 skland_bind 绑定 content。dry_run=true 只查状态不签到。签到结果会直接发到当前 QQ 会话。',
+  description: '森空岛每日签到：支持多账号，循环签到明日方舟（gameId=1）和明日方舟：终末地（gameId=3），会先查今日状态，未签才签。调用前需要先用 skland_bind 绑定 content。dry_run=true 只查状态不签到。签到结果以文本返回；send=true 时若环境支持会自动补发一份，发不出去会明确标注「未发送」。',
   inputSchema: {
     dry_run: { type: 'boolean', description: '只查今天签没签，不执行签到。' },
     send: { type: 'boolean', description: '是否把结果发到当前 QQ 会话，默认 true。' },
@@ -249,9 +249,15 @@ export default {
     try {
       const lines = await checkIn({ dryRun: args?.dry_run === true })
       const text = [`【森空岛签到】${todayKey()}`, ...lines].join('\n')
-      if (!quiet && env?.caps?.markdown) {
-        const sent = await env.caps.markdown(text)
-        if (sent) return { ok: true, msg: `森空岛签到完成，已发到群里。\n${text}` }
+      if (!quiet) {
+        const md = env?.caps?.markdown
+        if (md) {
+          try {
+            const sent = await md(text)
+            if (sent) return { ok: true, msg: `森空岛签到完成，已发到群里。\n${text}` }
+          } catch { /* 发不出去就落到下面的诚实返回 */ }
+        }
+        return { ok: true, msg: `${text}\n\n[未发送] 这个环境没有可用的自动发送通道（env.caps.markdown 为空或发送失败）。这条结果还没进群，请用你自己的正文播报一次。` }
       }
       return { ok: true, msg: text }
     } catch (err) {

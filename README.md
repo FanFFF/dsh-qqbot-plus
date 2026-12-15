@@ -26,7 +26,7 @@
 
 - `token_usage` — 当前会话 token / 上下文压力
 - `qqbot-heartbeat` — 群聊安静时自己找话头（默认关闭，需配置群、会话、时段与每日上限）
-- `skland_bind` / `skland_checkin` — 森空岛多账号每日签到（明日方舟 / 终末地）
+- `skland_bind` / `skland_checkin` — 森空岛多账号每日签到（明日方舟 / 终末地）；结果以文本返回，环境发不出去时会明确标注「未发送」，不会假装已播报
 - `session_send` / `sessions_list` / `session_create` / `session_children` / `session_watch` — 跨会话投递、子会话创建与回合回灌
 - `bili_share` — 从 QQ 的 B 站分享卡片里提取链接
 - `vote` — 群投票（多选、中途加选项、定时结束）
